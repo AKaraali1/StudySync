@@ -1,0 +1,173 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudySync - Student Planner</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <aside class="sidebar">
+        <h2>StudySync</h2>
+        <p>Student Planner</p>
+
+        <nav>
+            <button class="nav-btn active" onclick="showPage('dashboard', this)">
+                Dashboard
+            </button>
+            <button class="nav-btn" onclick="showPage('tasks', this)">
+                My Tasks
+            </button>
+            <button class="nav-btn" onclick="showPage('calendar', this)">
+                Calendar
+            </button>
+            <button class="nav-btn" onclick="showPage('settings', this)">
+                Settings
+            </button>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+
+        <!-- Dashboard -->
+        <section id="dashboard" class="page">
+            <h1>Student Dashboard</h1>
+            <p class="subtitle">Stay organized and on top of your coursework.</p>
+
+            <div class="stats">
+                <div class="stat-card">
+                    <h3>Total Tasks</h3>
+                    <h2 id="totalTasks">0</h2>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Upcoming</h3>
+                    <h2 id="pendingTasks">0</h2>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Completed</h3>
+                    <h2 id="completedTasks">0</h2>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>Assignment Progress</h2>
+                <div class="progress-bar">
+                    <div id="progressFill"></div>
+                </div>
+                <p id="progressText">0% completed</p>
+            </div>
+
+            <div class="panel">
+                <h2>Upcoming Assignments</h2>
+                <div id="upcomingList"></div>
+            </div>
+        </section>
+
+        <!-- Task Management -->
+        <section id="tasks" class="page" hidden>
+            <h1>My Tasks</h1>
+            <p class="subtitle">Manage your assignments and deadlines.</p>
+
+            <div class="panel">
+                <h2>Add Assignment</h2>
+
+                <form id="taskForm">
+                    <label for="taskName">Assignment Name</label>
+                    <input type="text" id="taskName"
+                        placeholder="Enter assignment name" required>
+
+                    <label for="courseName">Course</label>
+                    <input type="text" id="courseName"
+                        placeholder="Enter course name" required>
+
+                    <label for="dueDate">Due Date</label>
+                    <input type="date" id="dueDate" required>
+
+                    <label for="priority">Priority</label>
+                    <select id="priority">
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                    </select>
+
+                    <button type="submit" id="submitBtn" class="primary-btn">
+                        Add Assignment
+                    </button>
+                </form>
+
+                <p id="feedback" role="status"></p>
+            </div>
+
+            <div class="panel">
+                <h2>All Assignments</h2>
+
+<label for="taskSearch">Search Assignments</label>
+<input type="text" id="taskSearch"
+    placeholder="Search by assignment or course..."
+    oninput="renderTasks()">
+
+<label for="taskSort">Sort By</label>
+<select id="taskSort" onchange="renderTasks()">
+    <option value="date">Due Date</option>
+    <option value="priority">Highest Priority</option>
+    <option value="name">Assignment Name (A-Z)</option>
+</select>
+
+
+                <label for="taskFilter">Filter Assignments</label>
+                <select id="taskFilter" onchange="renderTasks()">
+                    <option value="all">All Tasks</option>
+                    <option value="pending">Pending</option>
+                    <option value="completed">Completed</option>
+                </select>
+
+                <div id="taskList"></div>
+            </div>
+        </section>
+
+        <!-- Calendar -->
+        <section id="calendar" class="page" hidden>
+            <h1>Calendar</h1>
+            <p class="subtitle">View your upcoming deadlines.</p>
+
+            <div class="panel">
+                <div class="calendar-header">
+                    <button onclick="changeMonth(-1)" aria-label="Previous month">
+                        Previous
+                    </button>
+
+                    <h2 id="monthYear"></h2>
+
+                    <button onclick="changeMonth(1)" aria-label="Next month">
+                        Next
+                    </button>
+                </div>
+
+                <div id="calendarGrid" class="calendar-grid"></div>
+            </div>
+        </section>
+
+        <!-- Settings -->
+        <section id="settings" class="page" hidden>
+            <h1>Settings</h1>
+            <p class="subtitle">Personalize your StudySync experience.</p>
+
+            <div class="panel">
+                <h2>Appearance</h2>
+                <p>Switch between light and dark mode.</p>
+
+                <button class="primary-btn" onclick="toggleDarkMode()">
+                    Toggle Dark Mode
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
