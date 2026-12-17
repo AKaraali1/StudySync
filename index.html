@@ -9,7 +9,10 @@
 </head>
 <body>
 
-    <aside class="sidebar">
+    <section id="authPanel" class="panel auth-panel">
+<h1>StudySync</h1><p>Sign in to your student planner.</p>
+<form id="authForm"><label for="email">Email</label><input id="email" type="email" required autocomplete="email"><label for="password">Password</label><input id="password" type="password" required minlength="6" autocomplete="current-password"><button class="primary-btn" type="submit">Log in</button> <button class="primary-btn" type="button" id="register">Create account</button> <button class="primary-btn" type="button" id="resetPassword">Reset password</button></form><p id="authStatus" role="status">Connecting...</p></section>
+<div id="appShell" hidden><aside class="sidebar">
         <h2>StudySync</h2>
         <p>Student Planner</p>
 
@@ -26,10 +29,10 @@
             <button class="nav-btn" onclick="showPage('settings', this)">
                 Settings
             </button>
-        </nav>
+        </nav><p id="accountEmail"></p><button class="nav-btn" id="logout">Log out</button>
     </aside>
 
-    <main class="main-content">
+    <main class="main-content"><p id="syncStatus" role="status"></p>
 
         <!-- Dashboard -->
         <section id="dashboard" class="page">
@@ -87,7 +90,7 @@
                     <label for="dueDate">Due Date</label>
                     <input type="date" id="dueDate" required>
 
-                    <label for="priority">Priority</label>
+                    <label for="category">Task type</label><select id="category"><option>Assignment</option><option>Quiz</option><option>Exam</option><option>Project</option></select><label for="priority">Priority</label>
                     <select id="priority">
                         <option value="Low">Low</option>
                         <option value="Medium">Medium</option>
@@ -168,6 +171,6 @@
 
     </main>
 
-    <script src="script.js"></script>
+    </div><script type="module" src="script.js"></script>
 </body>
 </html>

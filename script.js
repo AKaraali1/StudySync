@@ -1,6 +1,36 @@
 
 // Load saved assignments
-let tasks = JSON.parse(localStorage.getItem("studySyncTasks")) || [];
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+const app = initializeApp({apiKey: "AIzaSyCYAHv1xfx6lQUnc5IaLJ0nHJvs4ElimeY", authDomain: "studysync-ebf91.firebaseapp.com", projectId: "studysync-ebf91", appId: "1:702259180723:web:a58bc71682ff0129e32cc6"});
+const auth = getAuth(app), db = getFirestore(app);
+let tasks = [], unsubscribe, ready = false, busy = false;
+const el = id => document.getElementById(id);
+const status = message => el("syncStatus").textContent = message;
+const authMessage = message => el("authStatus").textContent = message;
+async function authAction(action) { try { authMessage("Please wait..."); await action(); authMessage("Done."); } catch(e) { authMessage(e.message); } }
+el("authForm").onsubmit = e => { e.preventDefault(); authAction(() => signInWithEmailAndPassword(auth, el("email").value.trim(), el("password").value)); };
+el("register").onclick = () => authAction(() => createUserWithEmailAndPassword(auth, el("email").value.trim(), el("password").value));
+el("resetPassword").onclick = () => authAction(async () => { await sendPasswordResetEmail(auth, el("email").value.trim()); });
+el("logout").onclick = () => authAction(() => signOut(auth));
+onAuthStateChanged(auth, user => {
+    if (unsubscribe) unsubscribe(); ready = false; tasks = []; editingId = null; el("taskForm").reset(); el("submitBtn").textContent = "Add Assignment"; refresh();
+    el("authPanel").hidden = !!user; el("appShell").hidden = !user; el("password").value = "";
+    if (!user) { authMessage("Sign in or create an account."); return; }
+    el("accountEmail").textContent = user.email; status("Loading cloud tasks...");
+    unsubscribe = onSnapshot(collection(db,"users",user.uid,"tasks"), snap => {
+        if (auth.currentUser?.uid !== user.uid) return;
+        tasks = snap.docs.map(d => ({...d.data(), id: Number(d.id)})).filter(t => Number.isSafeInteger(t.id) && typeof t.name === "string" && typeof t.course === "string" && typeof t.date === "string" && ["High","Medium","Low"].includes(t.priority));
+        ready = true; refresh(); status(snap.metadata.hasPendingWrites ? "Saving..." : "Cloud tasks loaded");
+    }, e => { ready = false; status("Database error: " + e.message); });
+});
+async function writeTask(task, remove = false) {
+    if (!ready || busy || !auth.currentUser) { status("Please wait for cloud storage to connect."); return false; }
+    busy = true; const uid = auth.currentUser.uid;
+    try { const ref = doc(db,"users",uid,"tasks",String(task.id)); await (remove ? deleteDoc(ref) : setDoc(ref,task)); return auth.currentUser?.uid === uid; }
+    catch(e) { status("Save failed: " + e.message); return false; } finally { busy = false; }
+}
 let editingId = null;
 let currentDate = new Date();
 
@@ -24,8 +54,7 @@ function showPage(pageId, button) {
 }
 
 // Save assignments
-function saveTasks() {
-    localStorage.setItem("studySyncTasks", JSON.stringify(tasks));
+function refresh() {
     updateDashboard();
     renderTasks();
     renderCalendar();
@@ -39,49 +68,14 @@ function escapeHTML(value) {
 }
 
 // Add or update an assignment
-document.getElementById("taskForm").addEventListener("submit", function(event) {
+el("taskForm").addEventListener("submit", async function(event) {
     event.preventDefault();
-
-    const name = document.getElementById("taskName").value.trim();
-    const course = document.getElementById("courseName").value.trim();
-    const date = document.getElementById("dueDate").value;
-    const priority = document.getElementById("priority").value;
-
-    if (!name || !course || !date) {
-        showFeedback("Please complete all required fields.");
-        return;
-    }
-
-    if (editingId !== null) {
-        const task = tasks.find(task => task.id === editingId);
-
-        task.name = name;
-        task.course = course;
-        task.date = date;
-        task.priority = priority;
-
-        editingId = null;
-
-        document.getElementById("submitBtn").textContent = "Add Assignment";
-
-        showFeedback("Assignment updated successfully!");
-    } else {
-        const newTask = {
-            id: Date.now(),
-            name: name,
-            course: course,
-            date: date,
-            priority: priority,
-            completed: false
-        };
-
-        tasks.push(newTask);
-
-        showFeedback("Assignment added successfully!");
-    }
-
-    this.reset();
-    saveTasks();
+    const name = el("taskName").value.trim(), course = el("courseName").value.trim(), date = el("dueDate").value, priority = el("priority").value, category = el("category").value;
+    if (!name || !course || !date) return showFeedback("Please complete all required fields.");
+    const old = tasks.find(t => t.id === editingId);
+    if (editingId !== null && !old) return showFeedback("Task no longer exists.");
+    const task = {id: old?.id ?? (Date.now()*1000 + Math.floor(Math.random()*1000)), name, course, date, priority, category, completed: old?.completed ?? false};
+    if (await writeTask(task)) { editingId = null; this.reset(); el("submitBtn").textContent = "Add Assignment"; showFeedback("Task saved!"); }
 });
 
 // Display feedback
@@ -160,7 +154,7 @@ function renderTasks() {
 
                 <div class="task-info">
                     <h3>${escapeHTML(task.name)}</h3>
-                    <p>Course: ${escapeHTML(task.course)}</p>
+                    <p>${escapeHTML(task.category || "Assignment")} | Course: ${escapeHTML(task.course)}</p>
                     <p>Due: ${formatDate(task.date)}</p>
 
                     <span class="priority ${task.priority.toLowerCase()}">
@@ -193,24 +187,14 @@ function renderTasks() {
 
 
 // Mark an assignment as completed
-function toggleComplete(id) {
-    const task = tasks.find(task => task.id === id);
-
-    task.completed = !task.completed;
-
-    saveTasks();
-
-    showFeedback(
-        task.completed
-            ? "Assignment completed!"
-            : "Assignment marked as pending."
-    );
-}
+async function toggleComplete(id) { const task = tasks.find(t => t.id === id); if(task) await writeTask({...task, completed: !task.completed}); }
 
 // Edit an assignment
 function editTask(id) {
     const task = tasks.find(task => task.id === id);
 
+    if (!task) return;
+    el("category").value = task.category || "Assignment";
     document.getElementById("taskName").value = task.name;
     document.getElementById("courseName").value = task.course;
     document.getElementById("dueDate").value = task.date;
@@ -227,20 +211,7 @@ function editTask(id) {
 }
 
 // Delete an assignment
-function deleteTask(id) {
-    if (confirm("Are you sure you want to delete this assignment?")) {
-        tasks = tasks.filter(task => task.id !== id);
-
-        if (editingId === id) {
-            editingId = null;
-            document.getElementById("taskForm").reset();
-            document.getElementById("submitBtn").textContent = "Add Assignment";
-        }
-
-        saveTasks();
-        showFeedback("Assignment deleted.");
-    }
-}
+async function deleteTask(id) { if (confirm("Delete this task?") && await writeTask({id},true)) { if(editingId === id) { editingId = null; el("taskForm").reset(); el("submitBtn").textContent = "Add Assignment"; } showFeedback("Task deleted."); } }
 
 // Update dashboard statistics
 function updateDashboard() {
@@ -429,3 +400,5 @@ function getDeadlineStatus(task) {
 
     return '<span class="deadline-status on-track">On Track</span>';
 }
+
+Object.assign(window,{showPage,renderTasks,toggleComplete,editTask,deleteTask,changeMonth,toggleDarkMode});
